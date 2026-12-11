@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BoxRemote &amp; KeyFix</string>
+    <string name="accessibility_label">BoxRemote Key Fix</string>
+    <string name="accessibility_summary">Maps broken remote buttons to D-pad up/down</string>
+    <string name="accessibility_description">BoxRemote Key Fix watches hardware remote key events so a working button can stand in for a broken DPAD_UP or DPAD_DOWN button. Only the two mapped buttons are intercepted; all other keys pass through untouched.</string>
+    <string name="notification_channel">Wi-Fi remote server</string>
+    <string name="notification_title">BoxRemote is running</string>
+</resources>

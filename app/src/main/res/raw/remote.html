@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="color-scheme" content="dark">
+<title>BoxRemote</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: #0b0f14; color: #f2f6fb; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex; justify-content: center; padding: 16px 14px 28px;
+    -webkit-user-select: none; user-select: none;
+  }
+  main { width: 100%; max-width: 520px; }
+  header { display: flex; align-items: center; gap: 10px; }
+  .brand { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 21px; letter-spacing: -0.3px; }
+  .sub { margin: 2px 0 0; color: #9aa9ba; font-size: 12px; }
+  #status {
+    display: flex; align-items: center; gap: 7px; font-size: 12px; color: #9aa9ba;
+    border: 1px solid #233040; background: #121a24; border-radius: 999px;
+    padding: 7px 11px; cursor: pointer; max-width: 46%;
+  }
+  #status span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff6b6b; flex: none; }
+  .dot.ok { background: #46d38b; box-shadow: 0 0 0 3px rgba(70, 211, 139, .15); }
+
+  .pad { display: flex; justify-content: center; margin: 22px 0 4px; }
+  .grid {
+    --k: min(88px, 26vw);
+    display: grid;
+    grid-template-columns: repeat(3, var(--k));
+    grid-template-rows: repeat(3, var(--k));
+    gap: 9px;
+  }
+  button {
+    font: inherit; color: #f2f6fb; background: #16202d; border: 1px solid #2f4054;
+    border-radius: 16px; cursor: pointer; touch-action: manipulation;
+    transition: transform .05s ease, background .05s ease, color .05s ease;
+  }
+  button:active, button.press { transform: scale(.955); background: #3d9bff; color: #06121f; border-color: #3d9bff; }
+  button:focus-visible { outline: 3px solid #3d9bff; outline-offset: 2px; }
+  .key { font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .up { grid-area: 1 / 2; } .left { grid-area: 2 / 1; }
+  .ok { grid-area: 2 / 2; border-radius: 50%; font-size: 17px; font-weight: 800; color: #3d9bff; border-color: #3d9bff; background: #101b29; }
+  .ok:active, .ok.press { color: #06121f; }
+  .right { grid-area: 2 / 3; } .down { grid-area: 3 / 2; }
+
+  .section { margin-top: 18px; }
+  .label { color: #9aa9ba; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px 2px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .row + .row { margin-top: 8px; }
+  .row button { min-height: 50px; font-size: 14px; font-weight: 600; border-radius: 12px; }
+
+  form { display: flex; gap: 8px; margin-top: 2px; }
+  input {
+    flex: 1; min-width: 0; height: 50px; border-radius: 12px; border: 1px solid #2f4054;
+    background: #101722; color: #f2f6fb; font: inherit; font-size: 16px; padding: 0 14px;
+    outline: none; -webkit-user-select: text; user-select: text;
+  }
+  input:focus { border-color: #3d9bff; box-shadow: 0 0 0 3px rgba(61, 155, 255, .16); }
+  input::placeholder { color: #6f7f92; }
+  #sendText { width: 112px; height: 50px; font-size: 14px; font-weight: 700; border-radius: 12px; background: #3d9bff; color: #06121f; border-color: #3d9bff; flex: none; }
+
+  footer { margin-top: 22px; color: #6f7f92; font-size: 11px; text-align: center; line-height: 1.6; }
+  #toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 12px);
+    background: #16283d; border: 1px solid #2f4054; color: #f2f6fb;
+    padding: 10px 16px; border-radius: 12px; font-size: 13px; max-width: min(90vw, 460px);
+    opacity: 0; pointer-events: none; transition: opacity .15s ease, transform .15s ease;
+    text-align: center; z-index: 9;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.err { border-color: #7a3340; background: #2a1620; color: #ffd7dd; }
+  @media (min-width: 420px) { h1 { font-size: 23px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <h1>BoxRemote</h1>
+      <p class="sub">Wi-Fi remote for this TV box</p>
+    </div>
+    <div id="status" role="button" tabindex="0" aria-label="Server status, tap to refresh">
+      <i class="dot" id="dot"></i><span id="statusText">Checking…</span>
+    </div>
+  </header>
+
+  <section class="pad" aria-label="D-pad">
+    <div class="grid">
+      <button class="key up" data-code="19" data-repeat aria-label="Up">▲</button>
+      <button class="key left" data-code="21" data-repeat aria-label="Left">◀</button>
+      <button class="key ok" data-code="23" aria-label="OK">OK</button>
+      <button class="key right" data-code="22" data-repeat aria-label="Right">▶</button>
+      <button class="key down" data-code="20" data-repeat aria-label="Down">▼</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <p class="label">System</p>
+    <div class="row">
+      <button data-code="4">Back</button>
+      <button data-code="3">Home</button>
+      <button data-code="82">Menu</button>
+    </div>
+    <div class="row">
+      <button data-code="164">Mute</button>
+      <button data-code="25" data-repeat>Vol −</button>
+      <button data-code="24" data-repeat>Vol +</button>
+    </div>
+  </section>
+
+  <section class="section">
+    <p class="label">Text input</p>
+    <form id="textForm" autocomplete="off">
+      <input id="textInput" type="text" maxlength="200" placeholder="Type a search or password…"
+             autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send">
+      <button id="sendText" type="submit">Send</button>
+    </form>
+  </section>
+
+  <footer>
+    LAN only — no cloud, no accounts.<br>Keep this page on a trusted Wi-Fi network.
+  </footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var dot = document.getElementById("dot");
+  var statusText = document.getElementById("statusText");
+  var statusBox = document.getElementById("status");
+  var toast = document.getElementById("toast");
+  var toastTimer = 0;
+  var statusTimer = 0;
+  var queue = [];
+  var active = false;
+
+  function show(message, isError) {
+    toast.textContent = message;
+    toast.className = "show" + (isError ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.className = ""; }, isError ? 3200 : 1500);
+  }
+
+  function setOnline(online, text) {
+    dot.className = "dot" + (online ? " ok" : "");
+    statusText.textContent = text;
+  }
+
+  function refreshStatus() {
+    fetch("/status", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        setOnline(true, j.mode + " • " + (j.accessibility ? "a11y on" : "a11y off")
+          + (j.adb ? " • ADB" : ""));
+      })
+      .catch(function () { setOnline(false, "Server unreachable"); });
+  }
+
+  function drain() {
+    if (active || queue.length === 0) return;
+    active = true;
+    var job = queue.shift();
+    fetch("/key?code=" + encodeURIComponent(job.code), { method: "POST", cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        setOnline(true, "Ready");
+        if (!j.ok) show(j.detail || ("Key " + job.code + " failed"), true);
+        else if (!job.repeat) show("Sent via " + j.method);
+        if (!job.repeat) throttleStatus();
+      })
+      .catch(function () {
+        setOnline(false, "Network error");
+        show("Network error — is the server running?", true);
+      })
+      .finally(function () {
+        active = false;
+        drain();
+      });
+  }
+
+  function enqueue(code, repeat) {
+    if (queue.length > 5) return;
+    queue.push({ code: code, repeat: !!repeat });
+    drain();
+  }
+
+  function throttleStatus() {
+    var now = Date.now();
+    if (now - statusTimer > 4000) {
+      statusTimer = now;
+      setTimeout(refreshStatus, 500);
+    }
+  }
+
+  function wire(button) {
+    var code = Number(button.getAttribute("data-code"));
+    var repeatable = button.hasAttribute("data-repeat");
+    var holdTimer = 0;
+    var repeatTimer = 0;
+    var pressed = false;
+
+    function start(event) {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (event.cancelable) event.preventDefault();
+      if (pressed) return;
+      pressed = true;
+      button.classList.add("press");
+      enqueue(code, false);
+      if (repeatable) {
+        holdTimer = setTimeout(function () {
+          repeatTimer = setInterval(function () { enqueue(code, true); }, 150);
+        }, 400);
+      }
+    }
+
+    function stop() {
+      pressed = false;
+      button.classList.remove("press");
+      clearTimeout(holdTimer);
+      clearInterval(repeatTimer);
+    }
+
+    button.addEventListener("pointerdown", start);
+    button.addEventListener("pointerup", stop);
+    button.addEventListener("pointercancel", stop);
+    button.addEventListener("pointerleave", stop);
+    button.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    // Keyboard / switch-access activation only (pointer already handled above).
+    button.addEventListener("click", function (e) {
+      if (e.detail === 0) enqueue(code, false);
+    });
+  }
+
+  var buttons = document.querySelectorAll("button[data-code]");
+  for (var i = 0; i < buttons.length; i++) wire(buttons[i]);
+
+  document.getElementById("textForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var input = document.getElementById("textInput");
+    var value = input.value.trim();
+    if (!value) return;
+    var send = document.getElementById("sendText");
+    send.disabled = true;
+    fetch("/text?text=" + encodeURIComponent(value), { method: "POST", cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.ok) {
+          show("Text sent via " + j.method);
+          input.value = "";
+        } else {
+          show(j.detail || "Text failed", true);
+        }
+        setOnline(true, "Ready");
+        throttleStatus();
+      })
+      .catch(function () { show("Network error", true); setOnline(false, "Network error"); })
+      .finally(function () { send.disabled = false; });
+  });
+
+  statusBox.addEventListener("click", refreshStatus);
+  statusBox.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); refreshStatus(); }
+  });
+
+  // No polling loop: one status check per page load / visibility return.
+  refreshStatus();
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) refreshStatus();
+  });
+})();
+</script>
+</body>
+</html>
