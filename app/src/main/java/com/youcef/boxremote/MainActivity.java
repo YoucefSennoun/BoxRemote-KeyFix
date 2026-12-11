@@ -323,6 +323,18 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Cancel", (dialog, which) -> cancelCapture(true))
                 .setOnCancelListener(dialog -> cancelCapture(true))
                 .create();
+        // An AlertDialog owns a separate window, so Activity.dispatchKeyEvent is
+        // not enough: listen on the dialog itself for boxes without the a11y service.
+        captureDialog.setOnKeyListener((dialog, keyCode, event) -> {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (keyCode == KeyEvent.KEYCODE_BACK) {
+                    cancelCapture(true);
+                } else {
+                    completeCapture(keyCode, event.getScanCode());
+                }
+            }
+            return true;
+        });
         captureDialog.show();
         ui.postDelayed(captureTimeout, 30_000L);
     }

@@ -51,7 +51,8 @@ the internet. Debug APK is roughly **100–200 KB**.
    **BoxRemote Key Fix**, come back.
 5. For the UP slot press **Capture**, then press a working button (for example
    `2`, `CHANNEL_UP` or the red colour key). Repeat for DOWN with a different
-   button.
+   button. Prefer a key you do not need while typing (coloured/channel keys are
+   ideal), because the mapped key is consumed everywhere.
 6. Press **Test UP / Test DOWN**. Pick the execution mode that works on your
    box:
    - Rooted box → **Root** (or **Auto**).

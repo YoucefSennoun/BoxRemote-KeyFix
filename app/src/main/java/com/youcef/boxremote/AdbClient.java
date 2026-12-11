@@ -265,13 +265,17 @@ final class AdbClient {
             File privFile = new File(dir, "adbkey");
             File pubFile = new File(dir, "adbkey.pub");
             if (privFile.exists() && pubFile.exists()) {
-                byte[] priv = readFile(privFile);
-                byte[] pub = readFile(pubFile);
-                if (priv.length > 0 && pub.length == 524) {
-                    privateKey = KeyFactory.getInstance("RSA")
-                            .generatePrivate(new PKCS8EncodedKeySpec(priv));
-                    publicKey = pub;
-                    return true;
+                try {
+                    byte[] priv = readFile(privFile);
+                    byte[] pub = readFile(pubFile);
+                    if (priv.length > 0 && pub.length == 524) {
+                        privateKey = KeyFactory.getInstance("RSA")
+                                .generatePrivate(new PKCS8EncodedKeySpec(priv));
+                        publicKey = pub;
+                        return true;
+                    }
+                } catch (Throwable ignored) {
+                    // Corrupt key files: fall through and create a fresh pair.
                 }
             }
 
