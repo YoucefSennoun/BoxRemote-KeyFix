@@ -30,6 +30,9 @@ the internet. Debug APK is roughly **100–200 KB**.
      `ACTION_CLICK` for OK. Volume/mute use `AudioManager`. Text uses
      `ACTION_SET_TEXT` on the focused editable field.
 - **Execution mode selector**: Auto / Root / Local ADB / Accessibility only.
+  Auto uses local ADB only after it has been authorised once in the app
+  (**Test local ADB connection**); this avoids waiting on a dead ADB port for
+  every button press.
 - **Web remote**: D-pad, OK, Back, Home, Menu, Volume ±, Mute and a text box.
   Uses `fetch("POST /key?code=19")`; no WebSocket dependency.
 - **Start on boot** (`RECEIVE_BOOT_COMPLETED`) for the web server.
@@ -80,6 +83,9 @@ ports and is not auto-discovered.
 - Menu (82) and other non-standard keys need root/ADB. D-pad, OK, Back, Home and
   volume are supported.
 - Text entry works when an editable field already has focus.
+- Root/ADB text entry uses Android's `input text`, which is reliable for
+  Latin/ASCII text. For other scripts, focus the target field and use
+  Accessibility mode (`ACTION_SET_TEXT`), which handles Unicode.
 
 ## Build
 

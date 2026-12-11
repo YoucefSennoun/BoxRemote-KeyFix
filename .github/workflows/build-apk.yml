@@ -33,11 +33,19 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install platform and build tools
-        run: sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+      - name: Install Android platform and build tools
+        run: |
+          set -e
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMGR="$(find "$SDK_DIR/cmdline-tools" -maxdepth 4 -type f -name sdkmanager 2>/dev/null | head -n1)"
+          if [ -z "$SDKMGR" ]; then
+            echo "No sdkmanager found under $SDK_DIR" >&2
+            exit 1
+          fi
+          echo "Using $SDKMGR"
+          yes | "$SDKMGR" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+          "$SDKMGR" --sdk_root="$SDK_DIR" "platforms;android-34" "build-tools;34.0.0"
+          echo "sdk.dir=$SDK_DIR" > local.properties
 
       - name: Make gradlew executable
         run: chmod +x gradlew
