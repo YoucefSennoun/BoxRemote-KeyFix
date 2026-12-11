@@ -12,7 +12,7 @@ longer work. It fixes the remote in two independent ways in one APK:
    same Wi-Fi can control the box from its browser. No client app.
 
 No AndroidX, no Kotlin runtime, no NanoHTTPD, no analytics, no network calls to
-the internet. Debug APK is roughly **100–200 KB**.
+the internet. The APK is roughly **45–60 KB**.
 
 ## Features
 
@@ -100,6 +100,12 @@ Requirements: JDK 17, Android SDK platform 34, build-tools 34.0.0.
 The release build is minified and signed with the standard debug key so the
 artifact is directly installable. Replace the signing config for store
 distribution.
+
+> CI runners generate a fresh debug keystore for every job, so builds from
+> different workflow runs have different signatures. To install a newer CI build
+> over an older one, uninstall the old app first (mappings and settings are then
+> reset). Builds from your own machine reuse `~/.android/debug.keystore` and
+> upgrade in place normally.
 
 ### GitHub Actions
 
