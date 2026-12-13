@@ -357,12 +357,29 @@
                 android:textColor="@color/muted"
                 android:textSize="13sp" />
 
+            <TextView
+                android:id="@+id/inject_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Injection status: no key sent yet"
+                android:textColor="@color/muted"
+                android:textSize="13sp" />
+
+            <Button
+                android:id="@+id/btn_diag"
+                style="@style/SmallButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Check injection path" />
+
             <Button
                 android:id="@+id/btn_adb_test"
                 style="@style/SmallButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:text="Test local ADB connection" />
         </LinearLayout>
 
@@ -384,7 +401,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:lineSpacingExtra="3dp"
-                android:text="ROOT — If the box is rooted with Magisk or su, grant the prompt once. The app keeps one root shell open, so injected keys are instant and work in every app.\n\nLOCAL ADB — Enable Developer options → USB debugging. Connect a PC once over USB and run: adb tcpip 5555. Press “Test local ADB connection”, then accept the RSA prompt on the TV. Works on Android 7–14 without root.\n\nACCESSIBILITY ONLY — No root or ADB. D-pad, OK, Back, Home and volume work through accessibility actions/focus navigation. Text entry works when a text field is focused."
+                android:text="ROOT — If the box is rooted with Magisk or su, grant the prompt once. The app keeps one root shell open, so injected keys are instant and work in every app.\n\nLOCAL ADB — Enable Developer options → USB debugging. Connect a PC once over USB and run: adb tcpip 5555. Press “Test local ADB connection”, then accept the RSA prompt on the TV. Works on Android 7–14 without root. This is the path that makes TizenTube Cobalt and its on-screen keyboard work.\n\nACCESSIBILITY ONLY — No root or ADB. Works in normal TV apps and the launcher; D-pad, OK, Back, Home and volume are supported. TizenTube Cobalt, its virtual keyboard and some games ignore focus actions. For text there, use the phone web remote’s text box (it types into Cobalt’s focused field) or switch to Local ADB.\n\nBOOT — The main screen is excluded from Recents so the box does not restore it at power-on. If your launcher still reopens the last app, set the box’s “auto start / boot app” setting to the launcher instead."
                 android:textColor="@color/muted"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -394,7 +411,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:gravity="center"
-            android:text="BoxRemote &amp; KeyFix 1.0.0  •  LAN only  •  no cloud, no trackers"
+            android:text="BoxRemote &amp; KeyFix 1.0.1  •  LAN only  •  no cloud, no trackers"
             android:textColor="@color/muted"
             android:textSize="12sp" />
     </LinearLayout>

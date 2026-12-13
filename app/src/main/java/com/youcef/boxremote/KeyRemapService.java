@@ -54,7 +54,9 @@ public class KeyRemapService extends AccessibilityService {
             android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
             if (info != null) {
                 info.flags |= android.accessibilityservice.AccessibilityServiceInfo
-                        .FLAG_REQUEST_FILTER_KEY_EVENTS;
+                        .FLAG_REQUEST_FILTER_KEY_EVENTS
+                        | android.accessibilityservice.AccessibilityServiceInfo
+                        .FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
                 setServiceInfo(info);
             }
         } catch (Throwable ignored) {

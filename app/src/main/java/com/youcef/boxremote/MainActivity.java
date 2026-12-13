@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private TextView downKey;
     private TextView modeHint;
     private TextView mapWarning;
+    private TextView injectStatus;
     private Button serverButton;
     private CheckBox bootCheck;
     private RadioGroup modeGroup;
@@ -75,6 +76,7 @@ public class MainActivity extends Activity {
         downKey = findViewById(R.id.down_key);
         modeHint = findViewById(R.id.mode_hint);
         mapWarning = findViewById(R.id.map_warning);
+        injectStatus = findViewById(R.id.inject_status);
         serverButton = findViewById(R.id.btn_server);
         bootCheck = findViewById(R.id.cb_boot);
         modeGroup = findViewById(R.id.mode_group);
@@ -98,6 +100,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_clear_up).setOnClickListener(v -> clearMapping(Prefs.SLOT_UP));
         findViewById(R.id.btn_clear_down).setOnClickListener(v -> clearMapping(Prefs.SLOT_DOWN));
         findViewById(R.id.btn_adb_test).setOnClickListener(v -> warmAdb(30_000L));
+        findViewById(R.id.btn_diag).setOnClickListener(v -> showDiagnostics());
 
         modeGroup.setOnCheckedChangeListener((group, checkedId) -> {
             if (updatingUi) {
@@ -187,6 +190,18 @@ public class MainActivity extends Activity {
         updatingUi = false;
 
         refreshModeHint();
+        refreshInjectionStatus();
+    }
+
+    private void refreshInjectionStatus() {
+        String record = KeyInjector.lastRecord();
+        if (record == null || record.isEmpty()) {
+            injectStatus.setText("Injection status: no key sent yet");
+            injectStatus.setTextColor(getColorCompat(R.color.muted));
+            return;
+        }
+        injectStatus.setText("Last injection: " + record);
+        injectStatus.setTextColor(getColorCompat(KeyInjector.lastOk() ? R.color.good : R.color.warn));
     }
 
     private String describeMapping(int slot) {
@@ -211,7 +226,8 @@ public class MainActivity extends Activity {
                         + adbSuffix());
                 break;
             case Prefs.MODE_ACCESSIBILITY:
-                modeHint.setText("No root or ADB. D-pad, OK, Back, Home and volume work. Text needs a focused text field.");
+                modeHint.setText("No root or ADB. Works in normal TV apps (SnapTube, launcher). "
+                        + "TizenTube Cobalt and on-screen keyboards usually need Local ADB.");
                 break;
             default:
                 modeHint.setText("Tries root first, then an already connected local ADB, then accessibility. "
@@ -460,6 +476,66 @@ public class MainActivity extends Activity {
                 refresh();
             });
         }, "boxremote-root-check").start();
+    }
+
+    private void showDiagnostics() {
+        toast("Checking root and local ADB...");
+        new Thread(() -> {
+            final boolean root = RootShell.get().isAvailable();
+            final boolean adb = AdbClient.get().isConnected();
+            final String adbError = AdbClient.get().getLastError();
+            runOnUiThread(() -> {
+                boolean access = isAccessibilityEnabled();
+                int mode = Prefs.getMode(this);
+                StringBuilder text = new StringBuilder();
+                text.append("Mode: ").append(Prefs.modeLabel(mode)).append("\n\n");
+                text.append("Accessibility service: ").append(access ? "ON" : "OFF").append('\n');
+                text.append("Root (su): ").append(root ? "available" : "not available").append('\n');
+                text.append("Local ADB: ").append(adb ? "connected" : "not connected");
+                if (!adb && adbError != null && !adbError.isEmpty()) {
+                    text.append(" (").append(adbError).append(')');
+                }
+                text.append("\n\n").append(recommendation(mode, access, root, adb));
+
+                new AlertDialog.Builder(this)
+                        .setTitle("Injection diagnostics")
+                        .setMessage(text.toString())
+                        .setPositiveButton("OK", null)
+                        .show();
+            });
+        }, "boxremote-diag").start();
+    }
+
+    private String recommendation(int mode, boolean access, boolean root, boolean adb) {
+        if (mode == Prefs.MODE_ROOT) {
+            return root ? "Root is ready. Keys are injected as real hardware events, so "
+                    + "TizenTube Cobalt and its keyboard will work."
+                    : "There is no su binary. Switch to Local ADB for real key injection.";
+        }
+        if (mode == Prefs.MODE_ADB) {
+            return adb ? "Local ADB is connected. Keys are injected as real hardware events."
+                    : "ADB is not connected. On a PC run \"adb tcpip 5555\" once, then press "
+                    + "\"Test local ADB connection\" and accept the prompt on the TV.";
+        }
+        if (mode == Prefs.MODE_ACCESSIBILITY) {
+            if (adb) {
+                return "Local ADB is connected, but the mode is Accessibility only. Switch to "
+                        + "Local ADB (or Auto) so TizenTube Cobalt and its on-screen keyboard "
+                        + "receive real hardware keys.";
+            }
+            return "Accessibility only sends focus actions, not hardware keys. It works in "
+                    + "normal TV apps and the launcher, but TizenTube Cobalt, its virtual "
+                    + "keyboard and some games ignore it. To fix those, enable Local ADB once "
+                    + "from a PC with \"adb tcpip 5555\", or root the box.";
+        }
+        if (root) {
+            return "Auto will use root. Real hardware keys work in every app.";
+        }
+        if (adb) {
+            return "Auto will use local ADB. Real hardware keys work in every app.";
+        }
+        return "Auto falls back to accessibility, which cannot drive TizenTube Cobalt or its "
+                + "virtual keyboard. Enable Local ADB (adb tcpip 5555) or root the box for those.";
     }
 
     // -------------------------------------------------------------------- helpers

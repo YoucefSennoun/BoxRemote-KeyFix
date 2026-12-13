@@ -26,13 +26,19 @@ the internet. The APK is roughly **45–60 KB**.
      `127.0.0.1:5555`, authorises with a 2048-bit RSA key, and runs
      `input keyevent` / `input text` through the shell service.
   3. **Accessibility only** — Android 12+ uses `GLOBAL_ACTION_DPAD_*`; older
-     versions use `AccessibilityNodeInfo.focusSearch()` + `ACTION_FOCUS`, and
-     `ACTION_CLICK` for OK. Volume/mute use `AudioManager`. Text uses
-     `ACTION_SET_TEXT` on the focused editable field.
+     versions use `AccessibilityNodeInfo.focusSearch()` plus a geometric
+     focus search over every interactive window, which also covers
+     Chromium/Cobalt's virtual accessibility tree and the system keyboard
+     window. OK uses `ACTION_CLICK`; volume/mute use `AudioManager`. Text uses
+     `ACTION_SET_TEXT` on the focused field, and otherwise taps the keys of the
+     visible on-screen keyboard by label.
 - **Execution mode selector**: Auto / Root / Local ADB / Accessibility only.
-  Auto uses local ADB only after it has been authorised once in the app
-  (**Test local ADB connection**); this avoids waiting on a dead ADB port for
-  every button press.
+  Auto tries root, then an already connected local ADB, then accessibility.
+  A **Check injection path** button reports the live status of each path and
+  which method handled the last key.
+- **No boot screen**: the main activity is excluded from Recents, so the box
+  does not restore the setup screen at power-on. The optional boot receiver
+  only starts the background web server.
 - **Web remote**: D-pad, OK, Back, Home, Menu, Volume ±, Mute and a text box.
   Uses `fetch("POST /key?code=19")`; no WebSocket dependency.
 - **Start on boot** (`RECEIVE_BOOT_COMPLETED`) for the web server.
@@ -56,7 +62,9 @@ the internet. The APK is roughly **45–60 KB**.
 6. Press **Test UP / Test DOWN**. Pick the execution mode that works on your
    box:
    - Rooted box → **Root** (or **Auto**).
-   - Stock box → **Local ADB** (see below), or **Accessibility only**.
+   - Stock box → **Local ADB** (see below) for TizenTube Cobalt and the virtual
+     keyboard, or **Accessibility only** for normal TV apps.
+   - Not sure? Press **Check injection path** to see what each path reports.
 
 ### Local ADB without root
 
@@ -79,14 +87,26 @@ ports and is not auto-discovered.
 ### Accessibility-only limits
 
 - Android 12+ exposes real D-pad global actions, so navigation works in most apps.
-- Android 7–11 use focus traversal: works in normal list/menu UIs, but games and
-  custom-drawn surfaces may ignore it.
+- Android 7–11 use focus traversal: works in normal list/menu UIs and the
+  launcher, but **TizenTube Cobalt, its virtual keyboard, and some games and
+  custom-drawn surfaces ignore it**. They need real hardware key injection.
+- The only ways to inject real keys on an unrooted box are **Local ADB**
+  (`adb tcpip 5555`, one-time PC setup) or root. This is the recommended fix
+  for TizenTube Cobalt and typing in its search box.
+- Text entry works when an editable field already has focus; otherwise the
+  service taps the visible on-screen keyboard keys by label
+  (Latin/ASCII, short text). For long or non-Latin text use Local ADB/root or
+  the phone web remote's text box.
 - Menu (82) and other non-standard keys need root/ADB. D-pad, OK, Back, Home and
   volume are supported.
-- Text entry works when an editable field already has focus.
-- Root/ADB text entry uses Android's `input text`, which is reliable for
-  Latin/ASCII text. For other scripts, focus the target field and use
-  Accessibility mode (`ACTION_SET_TEXT`), which handles Unicode.
+
+### Boot behaviour
+
+The setup screen is marked `excludeFromRecents`, so it is not restored from
+Recents when the box powers on. Some TV box launchers keep their own “start the
+last app” setting; if the screen still appears, set the box's boot/auto-start
+app to its launcher. The “Start on boot” checkbox only starts the LAN web
+server and never opens the activity.
 
 ## Build
 
@@ -114,8 +134,8 @@ distribution.
 such as `v1.0.0` also creates a GitHub release with the APKs and SHA-256 sums.
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 ## Project layout
